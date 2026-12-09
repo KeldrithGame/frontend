@@ -12,6 +12,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { SkillsPage } from './pages/SkillsPage';
 import { StyleguidePage } from './pages/StyleguidePage';
+import { MapPage } from './pages/MapPage';
 
 /** All routes of the app in one place. */
 export function App() {
@@ -35,6 +36,7 @@ export function App() {
           <Route path="/characters/:characterId" element={<CharacterDetailPage />} />
           <Route path="/characters/:characterId/fight" element={<FightPage />} />
           <Route path="/characters/:characterId/skills" element={<SkillsPage />} />
+          <Route path="/map" element={<MapPage />} />
         </Route>
       </Route>
 
