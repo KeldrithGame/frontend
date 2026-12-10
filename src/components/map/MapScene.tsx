@@ -1,11 +1,17 @@
-import { useLayoutEffect } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { map, tileCenter, type Tile } from '../../map/map.ts';
+import { useRef } from 'react';
+import { Canvas, useFrame, type Camera, type Size } from '@react-three/fiber';
+import { MathUtils, Vector3, type Group } from 'three';
+import { map, tileCenter } from '../../map/map.ts';
+import type { PlayerState } from '../../map/types.ts';
 import colors from '../../data/mocks/map/mapPalette.json';
 
 const CAMERA = {
-  // Camera position relative to the center of the map
-  offset: { x: 4, y: 8, z: 8 },
+  // 0 = stationary camera at the map center
+  // 1 = camera fully follows the player
+  follow: 0.55,
+
+  // Camera position relative to its focus point
+  offset: { x: 4, y: 9, z: 8 },
 
   // Minimum visible dimensions in world units
   minViewWidth: 8,
@@ -68,7 +74,7 @@ function Terrain() {
   );
 }
 
-// Renders objects (NPCs, enemies, connections, items) at their configured tile
+// Renders objects (NPCs, enemies, connections, items) at their configured location
 function Objects() {
   return (
     <>
@@ -99,10 +105,10 @@ function Objects() {
   );
 }
 
-// Renders the player at the supplied tile
-function Player({ tile }: { tile: Tile }) {
+// Player appearance
+function PlayerModel() {
   return (
-    <group name="player" position={tileCenter(tile)}>
+    <>
       {/* Body */}
       <mesh position={[0, 0.32, 0]}>
         <cylinderGeometry args={[0.19, 0.24, 0.64, 8]} />
@@ -114,36 +120,72 @@ function Player({ tile }: { tile: Tile }) {
         <sphereGeometry args={[0.16, 12, 8]} />
         <meshStandardMaterial color={colors.player} />
       </mesh>
-    </group>
+    </>
   );
 }
 
-// Configures a camera looking at the center of the map
-function MapCamera() {
-  const { get, size } = useThree();
+// Camera behavior
+function updateCamera(camera: Camera, size: Size, playerPosition: Vector3) {
+  // Fit the desired viewing area into the canvas
+  const zoom = Math.min(size.width / CAMERA.minViewWidth, size.height / CAMERA.minViewHeight);
 
-  useLayoutEffect(() => {
-    const { camera, invalidate } = get();
-
-    const centerX = map.width / 2;
-    const centerZ = map.height / 2;
-
-    // Position the camera with configured offsets relative to the map center
-    camera.position.set(centerX + CAMERA.offset.x, CAMERA.offset.y, centerZ + CAMERA.offset.z);
-
-    // Point the camera towards the center of the map
-    camera.lookAt(centerX, 0, centerZ);
-
-    // Adjust the zoom to fit the available canvas dimensions
-    camera.zoom = Math.min(size.width / CAMERA.minViewWidth, size.height / CAMERA.minViewHeight);
-
+  // Only update the projection when the zoom changes
+  if (camera.zoom !== zoom) {
+    camera.zoom = zoom;
     camera.updateProjectionMatrix();
+  }
 
-    // Request a new render after changing the camera
-    invalidate();
-  }, [get, size.width, size.height]);
+  // Calculate a focus point between the map center and the player
+  const focusX = MathUtils.lerp(map.width / 2, playerPosition.x, CAMERA.follow);
+  const focusZ = MathUtils.lerp(map.height / 2, playerPosition.z, CAMERA.follow);
 
-  return null;
+  // Position the camera relative to the focus point
+  camera.position.set(focusX + CAMERA.offset.x, CAMERA.offset.y, focusZ + CAMERA.offset.z);
+
+  // Point the camera towards the ground
+  camera.lookAt(focusX, 0, focusZ);
+}
+
+// Calculate how far the current movement has progressed
+// Returns a value between 0 (start) and 1 (finished)
+function getAnimationProgress(player: PlayerState, now: number): number {
+  // No movement yet: display the player at the current tile
+  if (!player.lastMove) return 1;
+
+  const elapsed = now - player.lastMove.startedAt;
+
+  return MathUtils.clamp(elapsed / player.lastMove.durationMs, 0, 1);
+}
+
+// Displays and animates the player based on the supplied game state
+function AnimatedPlayer({ player }: { player: PlayerState }) {
+  const actor = useRef<Group>(null);
+
+  // Convert the starting and destination tiles into world coordinates
+  const from = new Vector3(...tileCenter(player.lastMove?.from ?? player.tile));
+  const to = new Vector3(...tileCenter(player.tile));
+
+  // Update the visual player before every rendered frame
+  useFrame(({ camera, size }) => {
+    if (!actor.current) return;
+
+    const { position } = actor.current;
+
+    // Calculate animation progress using elapsed time
+    const progress = getAnimationProgress(player, performance.now());
+
+    // Interpolate between the starting and destination positions
+    position.lerpVectors(from, to, progress);
+
+    // Follow the player's visual position
+    updateCamera(camera, size, position);
+  });
+
+  return (
+    <group ref={actor} name="player">
+      <PlayerModel />
+    </group>
+  );
 }
 
 // Lighting
@@ -157,23 +199,22 @@ function Lighting() {
   );
 }
 
-// Assembles the complete map scene
-export function MapScene({ tile }: { tile: Tile }) {
+// Assemble the map scene of the current game state
+export function MapScene({ player }: { player: PlayerState }) {
   return (
     <Canvas
       orthographic
-      frameloop="demand"
+      frameloop="always"
       camera={{ near: 0.1, far: 50 }}
       dpr={[1, 1.5]}
       fallback={<p className="p-5">The map view needs WebGL.</p>}
     >
       <color attach="background" args={[colors.background]} />
 
-      <MapCamera />
       <Lighting />
       <Terrain />
       <Objects />
-      <Player tile={tile} />
+      <AnimatedPlayer player={player} />
     </Canvas>
   );
 }
