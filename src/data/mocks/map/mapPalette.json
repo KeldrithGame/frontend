@@ -1,0 +1,11 @@
+{
+  "background": "#121A2D",
+  "floor": "#878484",
+  "wall": "#615D4F",
+  "water": "#1592C3",
+  "gate": "#1FB8AB",
+  "npc": "#FFBE00",
+  "player": "#1FB854",
+  "light": "#FFFFFF",
+  "groundLight": "#134969"
+}
