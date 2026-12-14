@@ -1,6 +1,7 @@
-import type { Tile } from './map.ts';
+import type { GameMap, Tile } from './map.ts';
 
 export type PlayerState = {
+  map: GameMap;
   tile: Tile;
   lastMove: {
     from: Tile;

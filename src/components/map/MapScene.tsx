@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Canvas, useFrame, type Camera, type Size } from '@react-three/fiber';
 import { MathUtils, Vector3, type Group } from 'three';
-import { map, tileCenter } from '../../map/map.ts';
+import { type GameMap, tileCenter } from '../../map/map.ts';
 import type { PlayerState } from '../../map/types.ts';
 import colors from '../../data/mocks/map/mapPalette.json';
 
@@ -31,7 +31,7 @@ function Box({ position, size, color }: { position: Position; size: Position; co
 }
 
 // Converts the character-based map data into 3D geometry
-function Terrain() {
+function Terrain({ map }: { map: GameMap }) {
   return map.rows.flatMap((row, y) =>
     Array.from(row, (terrain, x) => {
       const [worldX, , worldZ] = tileCenter({ x, y });
@@ -75,13 +75,15 @@ function Terrain() {
 }
 
 // Renders objects (NPCs, enemies, connections, items) at their configured location
-function Objects() {
+function Objects({ map }: { map: GameMap }) {
   return (
     <>
       {/* Map connection gate */}
       {map.connections.map(({ id, tile }) => (
-        <group key={id} name={id} position={tileCenter(tile)} scale={[4.35, 1, 1]}>
-          <Box position={[0, 0.48, 0]} size={[0.14, 0.96, 0.22]} color={colors.gate} />
+        <group key={id} name={id} position={tileCenter(tile)}>
+          <Box position={[-0.41, 0.52, 0]} size={[0.12, 1.04, 0.18]} color={colors.gate} />
+          <Box position={[0.41, 0.52, 0]} size={[0.12, 1.04, 0.18]} color={colors.gate} />
+          <Box position={[0, 1.1, 0]} size={[0.94, 0.12, 0.18]} color={colors.gate} />
         </group>
       ))}
 
@@ -125,7 +127,7 @@ function PlayerModel() {
 }
 
 // Camera behavior
-function updateCamera(camera: Camera, size: Size, playerPosition: Vector3) {
+function updateCamera(camera: Camera, size: Size, playerPosition: Vector3, map: GameMap) {
   // Fit the desired viewing area into the canvas
   const zoom = Math.min(size.width / CAMERA.minViewWidth, size.height / CAMERA.minViewHeight);
 
@@ -178,7 +180,7 @@ function AnimatedPlayer({ player }: { player: PlayerState }) {
     position.lerpVectors(from, to, progress);
 
     // Follow the player's visual position
-    updateCamera(camera, size, position);
+    updateCamera(camera, size, position, player.map);
   });
 
   return (
@@ -212,8 +214,8 @@ export function MapScene({ player }: { player: PlayerState }) {
       <color attach="background" args={[colors.background]} />
 
       <Lighting />
-      <Terrain />
-      <Objects />
+      <Terrain map={player.map} />
+      <Objects map={player.map} />
       <AnimatedPlayer player={player} />
     </Canvas>
   );

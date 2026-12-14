@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "dungeon",
+  "name": "Dungeon",
+  "width": 9,
+  "height": 5,
+  "rows": ["#########", "#..#....#", "#..~~.#.#", "#.......#", "#########"],
+  "spawnpoints": [{ "id": "entrance", "tile": { "x": 1, "y": 2 } }],
+  "connections": [
+    {
+      "id": "village-gate",
+      "tile": { "x": 1, "y": 2 },
+      "targetMap": "village",
+      "targetSpawn": "dungeon-return"
+    }
+  ],
+  "placements": []
+}

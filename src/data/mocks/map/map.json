@@ -1,35 +1,21 @@
 {
   "version": 1,
+  "id": "village",
+  "name": "Village",
   "width": 9,
   "height": 5,
-  "rows": [
-    "#########",
-    "#.......#",
-    "#...~...#",
-    "#.......#",
-    "#########"
-  ],
+  "rows": ["#########", "#.......#", "#...~...#", "#.......#", "#########"],
   "spawnpoints": [
-    {
-      "id": "start",
-      "tile": { "x": 1, "y": 2 }
-    },
-    {
-      "id": "dungeon-return",
-      "tile": { "x": 7, "y": 2 }
-    }
+    { "id": "start", "tile": { "x": 1, "y": 2 } },
+    { "id": "dungeon-return", "tile": { "x": 7, "y": 2 } }
   ],
   "connections": [
     {
       "id": "dungeon-gate",
-      "tile": { "x": 7, "y": 2 }
+      "tile": { "x": 7, "y": 2 },
+      "targetMap": "dungeon",
+      "targetSpawn": "entrance"
     }
   ],
-  "placements": [
-    {
-      "id": "shopkeeper",
-      "kind": "npc",
-      "tile": { "x": 3, "y": 1 }
-    }
-  ]
+  "placements": [{ "id": "shopkeeper", "kind": "npc", "tile": { "x": 3, "y": 1 } }]
 }

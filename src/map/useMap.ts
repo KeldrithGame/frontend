@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { startTile, type Tile } from './map.ts';
+import { village, startTile, type Tile } from './map.ts';
 import type { PlayerState } from './types.ts';
 import { tryMove } from './localMovement.ts';
 
 // Provides the map view with game state and actions
 export function useMap() {
   const [player, setPlayer] = useState<PlayerState>({
+    map: village,
     tile: startTile,
     lastMove: null,
   });

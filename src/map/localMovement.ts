@@ -1,19 +1,19 @@
 // Local movement logic, could be server-side later
 
-import { map, terrainAt, type Tile } from './map.ts';
+import { maps, type GameMap, type Tile } from './map.ts';
 import type { PlayerState } from './types.ts';
 
 // Time required to move one tile
 const MOVE_DURATION_MS = 150;
 
 // Determine whether an entity can enter a tile
-function isWalkable(tile: Tile): boolean {
+function isWalkable(map: GameMap, tile: Tile): boolean {
   return (
     tile.x >= 0 &&
     tile.x < map.width &&
     tile.y >= 0 &&
     tile.y < map.height &&
-    terrainAt(tile) === '.'
+    map.rows[tile.y]?.[tile.x] === '.'
   );
 }
 
@@ -37,15 +37,36 @@ export function tryMove(player: PlayerState, delta: Tile, now: number): PlayerSt
   };
 
   // Reject movement onto blocked tiles
-  if (!isWalkable(nextTile)) return player;
+  if (!isWalkable(player.map, nextTile)) return player;
 
-  // Accept movement and return the updated player state
+  // Use the same movement timing for regular steps and map transitions
+  const timing = { startedAt: now, durationMs: MOVE_DURATION_MS };
+
+  // Check whether the destination tile contains a gate
+  const gate = player.map.connections.find(
+    ({ tile }) => tile.x === nextTile.x && tile.y === nextTile.y,
+  );
+
+  if (gate) {
+    // Find the connected map and its destination spawn point
+    const map = maps.find(({ id }) => id === gate.targetMap);
+    const spawn = map?.spawnpoints.find(({ id }) => id === gate.targetSpawn);
+
+    // Reject the transition if the destination is missing or blocked
+    if (!map || !spawn || !isWalkable(map, spawn.tile)) return player;
+
+    // Place the player at the spawn point without animating between maps
+    return {
+      map,
+      tile: spawn.tile,
+      lastMove: { from: spawn.tile, ...timing },
+    };
+  }
+
+  // Move the player to the destination tile on the current map
   return {
+    map: player.map,
     tile: nextTile,
-    lastMove: {
-      from: player.tile,
-      startedAt: now,
-      durationMs: MOVE_DURATION_MS,
-    },
+    lastMove: { from: player.tile, ...timing },
   };
 }

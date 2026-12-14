@@ -40,7 +40,7 @@ export function MapPage() {
         <h1 className="text-3xl">3D Map Prototype</h1>
 
         <output className="badge badge-outline font-mono">
-          Tile ({player.tile.x}, {player.tile.y})
+          {player.map.name} · Tile ({player.tile.x}, {player.tile.y})
         </output>
       </header>
 
